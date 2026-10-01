@@ -256,10 +256,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final prenom = widget.user['prenom'] ?? 'Admin';
     final hotel  = widget.user['hotel']?['nom'] ?? 'Hôtel Africa Queen';
     return Container(
-      color: kGreen,
+      width: double.infinity,
+      height: 190, // 👈 Augmente la hauteur pour laisser voir le logo et l'image
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 8,
         bottom: 12, left: 16, right: 16,
+      ),
+      decoration: const BoxDecoration(
+        color: kGreen,
+        image: DecorationImage(
+          image: AssetImage('assets/images/header_bg.jpg'), // 👈 Nom exact de votre fichier
+          fit: BoxFit.cover,
+        ),
       ),
       child: Row(
         children: [
@@ -269,10 +277,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('AfricaQueen SN',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-                Text('$hotel — Somone',
-                    style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                //const Text('AfricaQueen SN',
+                    //style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                //Text('$hotel — Somone',
+                    //style: const TextStyle(color: Colors.white70, fontSize: 11)),
               ],
             ),
           ),
@@ -280,7 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             radius: 18,
             backgroundColor: Colors.white24,
             child: Text(
-              (prenom != null && prenom.isNotEmpty) ? prenom[0].toUpperCase() : '?',
+              (prenom.isNotEmpty) ? prenom[0].toUpperCase() : '?',
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
           ),
