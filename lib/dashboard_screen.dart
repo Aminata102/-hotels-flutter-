@@ -186,7 +186,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 16),
             _buildAccesRapide(),
             const SizedBox(height: 16),
-            _buildVitrineBanner(),
             const SizedBox(height: 16),
             _buildReservationsCard(),
             const SizedBox(height: 16),
@@ -447,7 +446,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
-
+/*
   Widget _buildVitrineBanner() {
     return InkWell(
       onTap: _ouvrirVitrineWeb,
@@ -502,6 +501,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+  */
 
   Widget _buildReservationsCard() {
     final list = _dashboardData?.reservations ?? [];

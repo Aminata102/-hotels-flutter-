@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Couleur principale (Vert HôtelManager SN)
+  // Couleur principale (Vert HôtelAfricaQueen SN)
   static const Color primary = Color(0xFF0F6C53);
 
   // Couleur secondaire (Vert plus clair pour accents/états survolés)

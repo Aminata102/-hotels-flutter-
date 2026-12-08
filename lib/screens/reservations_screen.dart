@@ -29,6 +29,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   String? selectedChambreId;
   Map<String, dynamic>? reservationEnEdition;
   bool submittingReservation = false;
+  String? checkInEnCoursId;
 
   int nombreAdultes = 1;
   int nombreEnfants = 0;
@@ -126,11 +127,66 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       case 'Check-in':
         return mesReservations.where((r) {
           final statut = (r['statut'] ?? '').toString();
-          final depart = DateTime.tryParse(r['date_depart']?.toString() ?? '');
-          final estTermineParStatut =
-              statut == 'Terminée' || statut == 'Terminé' || statut == 'Check-out';
-          final estTermineParDate = depart != null && depart.isBefore(DateTime.now());
-          return estTermineParStatut || estTermineParDate;
+
+          final arrivee = DateTime.tryParse(
+            r['date_arrivee']?.toString() ?? '',
+          );
+
+          final depart = DateTime.tryParse(
+            r['date_depart']?.toString() ?? '',
+          );
+
+          final checkInEffectue = r['date_checkin_effective'] != null;
+          final checkOutEffectue = r['date_depart_effective'] != null;
+
+          final aujourdHui = DateTime.now();
+          final aujourdHuiDate = DateTime(
+            aujourdHui.year,
+            aujourdHui.month,
+            aujourdHui.day,
+          );
+
+          if (arrivee == null || depart == null) return false;
+
+          final arriveeDate = DateTime(arrivee.year, arrivee.month, arrivee.day);
+          final departDate = DateTime(depart.year, depart.month, depart.day);
+
+          final sejourEnCours =
+              !aujourdHuiDate.isBefore(arriveeDate) &&
+                  aujourdHuiDate.isBefore(departDate);
+
+          final reservationActive =
+              statut != 'Annulée' &&
+                  statut != 'Annulé' &&
+                  statut != 'Terminée' &&
+                  statut != 'Terminé' &&
+                  statut != 'Check-out';
+
+          return sejourEnCours &&
+              reservationActive &&
+              !checkInEffectue &&
+              !checkOutEffectue;
+        }).toList();
+      case 'Check-out':
+        return mesReservations.where((r) {
+          final statut = (r['statut'] ?? '').toString();
+
+          final checkInEffectue =
+              r['date_checkin_effective'] != null;
+
+          final checkOutEffectue =
+              r['date_depart_effective'] != null;
+
+          final reservationActive =
+              statut != 'Annulée' &&
+                  statut != 'Annulé' &&
+                  statut != 'Terminée' &&
+                  statut != 'Terminé' &&
+                  statut != 'Check-out';
+
+          return checkInEffectue &&
+              !checkOutEffectue &&
+              reservationActive;
         }).toList();
 
       case 'Annulées':
@@ -205,6 +261,165 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       }
     } catch (e) {
       print("❌ Erreur de récupération : $e");
+    }
+  }
+  Future<void> _confirmerCheckIn(Map<String, dynamic> reservation) async {
+    if (!_peutGererReservations) return;
+
+    final id = reservation['id'];
+    if (id == null) return;
+
+    final confirmation = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text("Confirmer le Check-in"),
+        content: Text(
+          "Confirmer l'arrivée de ${reservation['nom_client']} "
+              "dans la chambre ${reservation['chambre']?['numero'] ?? ''} ?",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text("Annuler"),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text("Confirmer"),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmation != true) return;
+
+    try {
+      final response = await http.post(
+        Uri.parse('http://10.0.2.2:8000/api/reservations/$id/check-in'),
+        headers: _headers,
+      ).timeout(const Duration(seconds: 15));
+
+      if (!mounted) return;
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        await fetchReservations();
+        await fetchChambres();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data['message'] ?? "Check-in confirmé."),
+            backgroundColor: const Color(0xFF0F6E56),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data['message'] ?? "Erreur lors du Check-in."),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Erreur de connexion : $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmerCheckOut(
+      Map<String, dynamic> reservation) async {
+
+    if (!_peutGererReservations) return;
+
+    final id = reservation['id']?.toString();
+
+    if (id == null || id.isEmpty) return;
+
+    final nomClient = reservation['nom_client'] ?? 'Client';
+    final numeroChambre =
+        reservation['chambre']?['numero']?.toString() ?? 'Inconnue';
+
+    final confirmation = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmer le Check-out'),
+        content: Text(
+          'Confirmer le départ de $nomClient '
+              'de la chambre $numeroChambre ?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.deepOrange,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmation != true) return;
+
+    try {
+      final response = await http.post(
+        Uri.parse(
+          'http://10.0.2.2:8000/api/reservations/$id/check-out',
+        ),
+        headers: _headers,
+      ).timeout(const Duration(seconds: 15));
+
+      final data = jsonDecode(response.body);
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        await fetchReservations();
+        await fetchChambres();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              data['message'] ??
+                  'Check-out confirmé. Chambre mise en nettoyage.',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              data['message'] ?? 'Erreur lors du Check-out.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur : $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -514,7 +729,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   }
 
   Widget _buildStatusFilters() {
-    List<String> filters = ['Toutes', 'Confirmées', 'En attente', 'Check-in', 'Annulées'];
+    List<String> filters = ['Toutes', 'Confirmées', 'En attente', 'Check-in', 'Check-out', 'Annulées'];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -564,6 +779,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         iconePaiement = Icons.error_outline;
         texteePaiement = "Non payé";
     }
+
+    print("=== VERIFICATION CHECK-OUT ===");
+    print("Client : $nom");
+    print("Filtre : $selectedFilter");
+    print("Rôle autorisé : $_peutGererReservations");
+    print("Check-in : ${reservation['date_checkin_effective']}");
+    print("Check-out : ${reservation['date_depart_effective']}");
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -637,6 +859,59 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
               ],
             ),
           ),
+          // BOUTON DE CONFIRMATION DU CHECK-IN
+          if (selectedFilter == 'Check-in' &&
+              _peutGererReservations &&
+              reservation['date_checkin_effective'] == null &&
+              reservation['date_depart_effective'] == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: SizedBox(
+                width: double.infinity,
+                height: 42,
+                child: ElevatedButton.icon(
+                  onPressed: () => _confirmerCheckIn(reservation),
+                  icon: const Icon(Icons.login, size: 18),
+                  label: const Text(
+                    "Confirmer le Check-in",
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F6E56),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (selectedFilter == 'Check-out' &&
+              _peutGererReservations &&
+              reservation['date_checkin_effective'] != null &&
+              reservation['date_depart_effective'] == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: SizedBox(
+                width: double.infinity,
+                height: 42,
+                child: ElevatedButton.icon(
+                  onPressed: () => _confirmerCheckOut(reservation),
+                  icon: const Icon(Icons.logout, size: 18),
+                  label: const Text(
+                    "Confirmer le Check-out",
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.deepOrange,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -734,6 +1009,71 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       print("Erreur réseau (suppression) : $e");
     }
   }
+
+
+  Future<void> _effectuerCheckIn(Map<String, dynamic> reservation) async {
+    if (!_peutGererReservations) return;
+
+    final id = reservation['id']?.toString();
+
+    if (id == null || id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Identifiant de réservation introuvable.")),
+      );
+      return;
+    }
+
+    setState(() => checkInEnCoursId = id);
+
+    try {
+      final response = await http.post(
+        Uri.parse('http://10.0.2.2:8000/api/reservations/$id/check-in'),
+        headers: _headers,
+      ).timeout(const Duration(seconds: 15));
+
+      final decoded = jsonDecode(response.body);
+      final message = decoded is Map
+          ? (decoded['message'] ?? 'Réponse du serveur').toString()
+          : 'Réponse du serveur';
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        await fetchReservations();
+        await fetchChambres();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: const Color(0xFF0F6E56),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Erreur lors du Check-in : $e"),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => checkInEnCoursId = null);
+      }
+    }
+  }
+
 
   // --- LE MODAL DE SAISIE COMPLET ET CORRIGÉ ---
   void _showAddReservationModal() {

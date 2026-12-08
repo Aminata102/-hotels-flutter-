@@ -84,7 +84,7 @@ class _FactureScreenState extends State<FactureScreen> {
         : '';
 
     return '''
-HôtelManager SN — Hôtel Teranga, Dakar
+Hôtel Africa Queen SN — Africa Queen, Somone
 ${'=' * 40}
 ${estRemboursement ? 'REÇU DE REMBOURSEMENT' : 'FACTURE / REÇU DE PAIEMENT'}
 N° ${paiement!['numero_facture'] ?? '—'}
@@ -104,7 +104,7 @@ ${(paiement!['note'] ?? '').toString().isNotEmpty ? "Note : ${paiement!['note']}
 
 Encaissé par : ${user?['prenom'] ?? ''} ${user?['nom'] ?? ''}
 ${'=' * 40}
-Merci de votre confiance — Hôtel Teranga
+Merci de votre confiance — Hôtel Africa Queen
 '''.trim();
   }
 
@@ -219,8 +219,8 @@ Merci de votre confiance — Hôtel Teranga
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("HôtelManager SN", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: primaryGreen)),
-                      const Text("Hôtel Teranga — Dakar", style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      Text("Hôtel Afrca Queen SN", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: primaryGreen)),
+                      const Text("Hôtel Afrca Queen — Somone", style: TextStyle(fontSize: 11, color: Colors.grey)),
                     ],
                   ),
                 ),
@@ -284,7 +284,7 @@ Merci de votre confiance — Hôtel Teranga
             ),
             const SizedBox(height: 20),
             const Center(
-              child: Text("Merci de votre confiance — Hôtel Teranga", style: TextStyle(fontSize: 11, color: Colors.grey, fontStyle: FontStyle.italic)),
+              child: Text("Merci de votre confiance — Hôtel Africa Queen", style: TextStyle(fontSize: 11, color: Colors.grey, fontStyle: FontStyle.italic)),
             ),
           ],
         ),

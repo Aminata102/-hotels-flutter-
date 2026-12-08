@@ -255,7 +255,7 @@ class _LoginPageState extends State<LoginPage> {
                     child: Column(
                       children: [
                         const Text(
-                          'Accès sécurisé — Hôtel Teranga · v1.0',
+                          'Accès sécurisé — Africa Queen · v1.0',
                           style: TextStyle(
                             color: Colors.grey,
                             fontSize: 12,

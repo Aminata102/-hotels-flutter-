@@ -173,10 +173,14 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
           .put(
         Uri.parse('$_baseUrl/chambres/${chambre.id}'),
         headers: _headers,
+
         body: jsonEncode({
-          'statut': statutBackend,
+          'statut': nouveauStatut == 'disponible'
+              ? 'disponible'
+              : statutBackend,
           'statut_nettoyage': statutBackend,
         }),
+
       )
           .timeout(const Duration(seconds: 15));
 

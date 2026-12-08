@@ -101,8 +101,8 @@ class _ParametresScreenState extends State<ParametresScreen> {
 
     // Si la relation hotel est un objet ou une simple chaîne
     final hotel = currentUser['hotel'] is Map
-        ? (currentUser['hotel']['nom'] ?? 'Hôtel Teranga')
-        : 'Hôtel Teranga';
+        ? (currentUser['hotel']['nom'] ?? 'Hôtel Africa Queen')
+        : 'Hôtel Africa Queen';
 
     final displayName = prenom.isNotEmpty ? '$prenom $nom' : (nom.isNotEmpty ? nom : 'Utilisateur');
 
